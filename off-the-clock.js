@@ -1,4 +1,4 @@
-/*! Off the clock v1.1.0 — carousel slide projector for pask-design.com
+/*! Off the clock v1.1.1 — carousel slide projector for pask-design.com
  *  Self-contained: injects its own scoped styles, draws from the line-art frame,
  *  generates its own sound. Reads window.OffTheClockConfig (see webflow-embed.html).
  */
@@ -15,14 +15,14 @@
    * layers. Any SVG with the same layer names (id or data-name) can replace it
    * via config.artUrl or a <template data-oc-art> on the page.
    * ------------------------------------------------------------------ */
-  // Focus dial: 7 positions, 9 o'clock (-3) … 12 (sharp) … 3 o'clock (+3).
+  // Focus dial: 7 stops, 9 o'clock (-3) … 12 (sharp) … 3 o'clock (+3), marked by dots.
   var KNOB_C = { x: 1389.75, y: 870.52 };
-  function hashMarks() {
+  function stopDots() {
     var out = '';
     for (var p = -FMAX; p <= FMAX; p++) {
-      var a = (p * 30 - 90) * Math.PI / 180, r1 = p === 0 ? 82 : 85, r2 = p === 0 ? 103 : 94;
-      out += '<line x1="' + (KNOB_C.x + Math.cos(a) * r1).toFixed(2) + '" y1="' + (KNOB_C.y + Math.sin(a) * r1).toFixed(2) +
-        '" x2="' + (KNOB_C.x + Math.cos(a) * r2).toFixed(2) + '" y2="' + (KNOB_C.y + Math.sin(a) * r2).toFixed(2) + '"/>';
+      var a = (p * 30 - 90) * Math.PI / 180;
+      out += '<circle cx="' + (KNOB_C.x + Math.cos(a) * 88).toFixed(2) + '" cy="' + (KNOB_C.y + Math.sin(a) * 88).toFixed(2) +
+        '" r="2.6" fill="' + (p === 0 ? '#fd6a02' : '#fff') + '"/>';
     }
     return out;
   }
@@ -45,13 +45,12 @@
  '</g>' +
 '</g>' +
 '<g id="focus-knob" fill="#080808" stroke="#fff" stroke-miterlimit="10">' +
- '<g id="knob-hashes" fill="none">' + hashMarks() + '</g>' +
- '<circle cx="1390" cy="880.5" r="76"/>' +
+ '<g id="knob-stops" stroke="none">' + stopDots() + '</g>' +
+ '<circle cx="1390" cy="880.5" r="76.5"/>' +
  '<circle id="knob-face" cx="' + KNOB_C.x + '" cy="' + KNOB_C.y + '" r="65.56"/>' +
- '<g id="knob-dial"><g transform="translate(0 6.2)">' +
-  '<path d="M1326.23 876.96C1324.95 876.96 1323.77 876.32 1323.07 875.26L1318.41 868.19C1317.63 867.01 1317.57 865.56 1318.24 864.31C1318.91 863.06 1320.16 862.32 1321.58 862.32H1457.23C1458.69 862.32 1459.95 863.1 1460.61 864.4C1461.27 865.7 1461.15 867.18 1460.28 868.36L1455.14 875.35C1454.43 876.32 1453.29 876.89 1452.09 876.89L1326.25 876.98Z"/>' +
-  '<rect x="1314" y="860" width="151.1" height="8.65" rx="2.62" ry="2.62"/>' +
-  '<rect id="knob-tip" x="1448" y="860" width="17.1" height="8.65" rx="2.62" ry="2.62" fill="#fd6a02" stroke="#fd6a02"/>' +
+ '<g id="knob-dial"><g transform="translate(-0.25 1.52)">' +
+  '<rect x="1378.5" y="792.5" width="23" height="153" rx="5.5" ry="5.5"/>' +
+  '<rect x="1378.5" y="792.5" width="23" height="29" rx="5.5" ry="5.5"/>' +
  '</g></g>' +
  '<text x="1364" y="988.72" font-size="16.51" ' + TXT + '>FOCUS</text>' +
 '</g>' +
@@ -442,7 +441,7 @@
 '.oc-root .oc-tab:hover{color:#fff}',
 '.oc-root .oc-tab[aria-selected=true]{border-color:#fff;color:#fff}',
 '.oc-root.oc-d .oc-tabs{justify-content:center;gap:8px}',
-'.oc-root.oc-d .oc-tab{flex:1;min-height:36px;max-height:56px;justify-content:center;padding:0 12px;border-radius:999px;font-size:clamp(10px,.68cqw,13px)}',
+'.oc-root.oc-d .oc-tab{flex:1;min-height:36px;max-height:52px;justify-content:center;padding:0 12px;font-size:clamp(10px,.68cqw,13px)}',
 '.oc-root .oc-tab::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;border:1px solid currentColor}',
 '.oc-root .oc-tab[aria-selected=true]::before{background:var(--oc-accent);border-color:var(--oc-accent)}',
 '.oc-root .oc-cap{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;text-align:right;gap:5px;font-size:clamp(11px,.95cqw,14px);letter-spacing:.08em;text-transform:uppercase;pointer-events:none}',
@@ -669,15 +668,15 @@
       for (var j = 0; j < N; j++) {
         var ph = (j + 0.5) * 2 * Math.PI / N;
         var c = Math.cos(ph); if (c <= 0.05) continue;
-        var x = FC.cx + Math.sin(ph) * FC.r * 0.96;
-        svgEl('line', { x1: x, y1: FC.cy - FC.ry, x2: x, y2: FC.cy + FC.ry, 'stroke-opacity': (0.12 + 0.4 * c).toFixed(2) }, grips);
+        var y = FC.cy + Math.sin(ph) * FC.ry * 0.96;
+        svgEl('line', { x1: FC.cx - FC.r, y1: y, x2: FC.cx + FC.r, y2: y, 'stroke-opacity': (0.12 + 0.4 * c).toFixed(2) }, grips);
       }
     }
-    // Bar is horizontal in the art; 12 o'clock (sharp) is -90deg, each step is one hour (30deg).
-    var dialRot = { from: -90, to: -90, cur: -90, t0: 0, dur: 1 };
+    // The bar points at 12 in the art (sharp); each step is one hour (30deg).
+    var dialRot = { from: 0, to: 0, cur: 0, t0: 0, dur: 1 };
     function setDial() { dial.setAttribute('transform', 'rotate(' + dialRot.cur.toFixed(2) + ' ' + FC.cx + ' ' + FC.cy + ')'); }
     function turnDial(instant) {
-      var target = S.focus * 30 - 90;
+      var target = S.focus * 30;
       if (instant || RM) { dialRot.from = dialRot.to = dialRot.cur = target; setDial(); return; }
       dialRot.from = dialRot.cur; dialRot.to = target; dialRot.t0 = performance.now(); dialRot.dur = 180;
       kick();
