@@ -1,4 +1,4 @@
-/*! Off the clock — carousel slide projector for pask-design.com
+/*! Off the clock v1.1.0 — carousel slide projector for pask-design.com
  *  Self-contained: injects its own scoped styles, draws from the line-art frame,
  *  generates its own sound. Reads window.OffTheClockConfig (see webflow-embed.html).
  */
@@ -7,7 +7,7 @@
   if (window.OffTheClock && window.OffTheClock.loaded) return;
 
   var NS = 'http://www.w3.org/2000/svg';
-  var SLOTS = 80, STEP = 360 / SLOTS, FMAX = 10;
+  var SLOTS = 80, STEP = 360 / SLOTS, FMAX = 3;
   var BG = '#080808', ORANGE = '#fd6a02', LAMP_WHITE = '#f3ecdc';
 
   /* ------------------------------------------------------------------ *
@@ -15,61 +15,78 @@
    * layers. Any SVG with the same layer names (id or data-name) can replace it
    * via config.artUrl or a <template data-oc-art> on the page.
    * ------------------------------------------------------------------ */
+  // Focus dial: 7 positions, 9 o'clock (-3) … 12 (sharp) … 3 o'clock (+3).
+  var KNOB_C = { x: 1389.75, y: 870.52 };
+  function hashMarks() {
+    var out = '';
+    for (var p = -FMAX; p <= FMAX; p++) {
+      var a = (p * 30 - 90) * Math.PI / 180, r1 = p === 0 ? 82 : 85, r2 = p === 0 ? 103 : 94;
+      out += '<line x1="' + (KNOB_C.x + Math.cos(a) * r1).toFixed(2) + '" y1="' + (KNOB_C.y + Math.sin(a) * r1).toFixed(2) +
+        '" x2="' + (KNOB_C.x + Math.cos(a) * r2).toFixed(2) + '" y2="' + (KNOB_C.y + Math.sin(a) * r2).toFixed(2) + '"/>';
+    }
+    return out;
+  }
+  var TXT = 'fill="#fff" stroke="none" font-family="IBM Plex Sans, IBMPlexSans-Bold, sans-serif" font-weight="700"';
+
   var DEFAULT_ART =
-'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 1024">' +
-'<rect id="screen" x="295.52" y="24" width="839.68" height="634.25" fill="none"/>' +
+'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2047 1032">' +
+'<rect id="screen" x="494" y="52" width="1058" height="716" fill="none"/>' +
 '<g id="body" fill="#080808" stroke="#fff" stroke-miterlimit="10">' +
- '<path d="M1081.05,922.91c-.79-1.25-2.170-2.01-3.65-2.01l-724.34,2.65c-1.46,0-2.82.76-3.61,1.99l-157.55,245.78,1050.86-1.23-161.71-247.18Z"/>' +
- '<ellipse cx="710.63" cy="966.92" rx="369.15" ry="196.33"/>' +
- '<ellipse cx="715.25" cy="930.97" rx="364.53" ry="196.33"/>' +
+ '<path d="M1260.94 941.35C1260.36 940.45 1259.37 939.9 1258.3 939.9L735.36 941.81C734.31 941.81 733.32 942.36 732.75 943.25L619.01 1120.7L1377.68 1119.81L1260.94 941.35Z"/>' +
+ '<ellipse cx="993.51" cy="973.13" rx="266.51" ry="141.75"/>' +
+ '<ellipse cx="996.85" cy="947.17" rx="263.17" ry="141.75"/>' +
 '</g>' +
 '<g id="tray" fill="#080808" stroke="#fff" stroke-miterlimit="10">' +
- '<path d="M1008.35,859.58c-1.55,1.55-4.02,1.69-5.710.31-57.99-47.21-168.19-79.09-294.59-79.09-119.66,0-224.79,28.57-284.86,71.67-1.7,1.22-4.03,1.01-5.51-.47l-45.13-45.13c-2.76-2.76-7.46-.71-7.32,3.19l4.78,133.47.35-.46c7.92,82.55,156.07,148.35,337.68,148.35s337.710-69.38,338.04-155.03c0-.19.01-.37.04-.55l17.65-120.77c.6-4.09-4.36-6.57-7.28-3.65l-48.16,48.16Z"/>' +
- '<ellipse id="tray-ring" cx="715.25" cy="802.27" rx="350.41" ry="148.01"/>' +
+ '<path d="M1208.59 895.5C1207.47 896.62 1205.68 896.72 1204.46 895.72C1162.57 861.67 1082.96 838.68 991.65 838.68C905.21 838.68 829.26 859.29 785.86 890.37C784.64 891.25 782.95 891.1 781.88 890.03L749.28 857.48C747.29 855.49 743.89 856.97 743.99 859.78L747.45 956.04L747.7 955.71C753.42 1015.25 860.44 1062.7 991.64 1062.7C1122.84 1062.7 1235.6 1012.66 1235.84 950.89C1235.84 950.76 1235.85 950.63 1235.87 950.5L1248.62 863.4C1249.06 860.45 1245.47 858.66 1243.36 860.77L1208.57 895.5Z"/>' +
+ '<ellipse id="tray-ring" cx="996.85" cy="854.17" rx="253.14" ry="106.74"/>' +
  '<g id="tray-hub">' +
-  '<path d="M810.56,841.08c.8.25,1.66.26,2.47.03,45.69-13.2,75.64-35.29,75.64-60.31,0-40.43-78.19-73.2-174.64-73.2s-174.64,32.77-174.64,73.2c0,23.53,26.490,44.46,67.64,57.85.8.26,1.67.28,2.48.05,27.65-7.7,60.83-12.19,96.52-12.190,39.21,0,75.4,5.42,104.54,14.57Z"/>' +
-  '<path d="M811.79,841.47c-29.36-9.38-66.01-14.95-105.77-14.95-36.22,0-69.86,4.62-97.76,12.54,29.36,9.38,66.01,14.95,105.77,14.95,36.22,0,69.86-4.62,97.76-12.54Z"/>' +
+  '<path d="M1065.7 882.16C1066.28 882.34 1066.9 882.34 1067.49 882.18C1100.49 872.66 1122.13 856.73 1122.13 838.68C1122.13 809.52 1065.64 785.89 995.97 785.89C926.29 785.89 869.81 809.52 869.81 838.68C869.81 855.65 888.94 870.75 918.67 880.4C919.25 880.59 919.88 880.61 920.46 880.44C940.44 874.89 964.41 871.65 990.19 871.65C1018.51 871.650 1044.66 875.56 1065.71 882.16Z"/>' +
+  '<path d="M1066.59 882.44C1045.38 875.67 1018.9 871.66 990.18 871.66C964.02 871.66 939.71 874.99 919.56 880.7C940.77 887.46 967.25 891.48 995.97 891.48C1022.13 891.48 1046.44 888.15 1066.59 882.44Z"/>' +
  '</g>' +
 '</g>' +
 '<g id="focus-knob" fill="#080808" stroke="#fff" stroke-miterlimit="10">' +
- '<circle cx="1232.03" cy="871.66" r="67.78"/>' +
- '<circle id="knob-face" cx="1234.25" cy="853.02" r="65.56"/>' +
- '<rect x="1158.6" y="835.16" width="151.1" height="8.65" rx="2.62" ry="2.62"/>' +
- '<path d="M1170.73,859.46c-1.28,0-2.46-.64-3.16-1.7l-4.66-7.07c-.78-1.18-.84-2.63-.17-3.88.67-1.25,1.92-1.99,3.34-1.99h135.65c1.46,0,2.72.78,3.38,2.08s.54,2.78-.33,3.96l-5.14,6.99c-.71.97-1.85,1.54-3.05,1.54l-125.84.09Z"/>' +
- '<text transform="translate(1208.8477 971.3095)" fill="#fff" stroke="none" font-size="16.51" font-family="IBM Plex Sans, IBMPlexSans-Bold, sans-serif" font-weight="700">FOCUS</text>' +
+ '<g id="knob-hashes" fill="none">' + hashMarks() + '</g>' +
+ '<circle cx="1390" cy="880.5" r="76"/>' +
+ '<circle id="knob-face" cx="' + KNOB_C.x + '" cy="' + KNOB_C.y + '" r="65.56"/>' +
+ '<g id="knob-dial"><g transform="translate(0 6.2)">' +
+  '<path d="M1326.23 876.96C1324.95 876.96 1323.77 876.32 1323.07 875.26L1318.41 868.19C1317.63 867.01 1317.57 865.56 1318.24 864.31C1318.91 863.06 1320.16 862.32 1321.58 862.32H1457.23C1458.69 862.32 1459.95 863.1 1460.61 864.4C1461.27 865.7 1461.15 867.18 1460.28 868.36L1455.14 875.35C1454.43 876.32 1453.29 876.89 1452.09 876.89L1326.25 876.98Z"/>' +
+  '<rect x="1314" y="860" width="151.1" height="8.65" rx="2.62" ry="2.62"/>' +
+  '<rect id="knob-tip" x="1448" y="860" width="17.1" height="8.65" rx="2.62" ry="2.62" fill="#fd6a02" stroke="#fd6a02"/>' +
+ '</g></g>' +
+ '<text x="1364" y="988.72" font-size="16.51" ' + TXT + '>FOCUS</text>' +
 '</g>' +
 '<g id="btn-forward" stroke-miterlimit="10">' +
- '<path fill="none" stroke="#fff" d="M179.19,864.56l-68.63.6c-2.58.03-4.59-2.2-4.31-4.76l9.23-55.92c.24-2.17,2.08-3.82,4.27-3.81l52.98.09c2.48,0,4.43,2.1,4.27,4.57l6.43,55.23c-.14,2.24-1.99,3.99-4.23,4.01Z"/>' +
- '<path id="forward-arrow" fill="#080808" stroke="#fd6a02" d="M135.88,815.57l-4.66,35.51c-.06.47.44.81.85.58l33.23-18.07c.85-.46.89-1.66.07-2.18l-26.89-17.06c-1.05-.67-2.44-.02-2.6,1.22Z"/>' +
- '<text transform="translate(107.23 790.02)" fill="#fff" font-size="16.51" font-family="IBM Plex Sans, IBMPlexSans-Bold, sans-serif" font-weight="700">FORWARD</text>' +
+ '<path fill="none" stroke="#fff" d="M503.32 878.77L434.69 879.37C432.11 879.4 430.1 877.17 430.38 874.61L439.61 818.69C439.85 816.52 441.69 814.87 443.88 814.88L496.86 814.97C499.34 814.97 501.29 817.07 501.13 819.54L507.56 874.77C507.42 877.01 505.57 878.76 503.33 878.78Z"/>' +
+ '<path id="forward-arrow" fill="#080808" stroke="#fd6a02" d="M460.01 829.78L455.35 865.29C455.29 865.76 455.79 866.1 456.2 865.87L489.43 847.8C490.28 847.34 490.32 846.14 489.5 845.62L462.61 828.56C461.56 827.89 460.17 828.54 460.01 829.78Z"/>' +
+ '<text x="432.63" y="804.72" font-size="16.51" ' + TXT + '>FORWARD</text>' +
 '</g>' +
 '<g id="btn-reverse" stroke-miterlimit="10">' +
- '<path fill="none" stroke="#fff" d="M100.89,912.57l8.2,57.38c-.27,2.32,1.54,4.36,3.87,4.36h51.42c3.83,0,7.03-2.93,7.35-6.75l9.86-56.87c.18-2.07-1.45-3.84-3.53-3.84h-70.74c-3.29,0-6.06,2.46-6.45,5.73Z"/>' +
- '<path id="reverse-arrow" fill="#080808" stroke="#fd6a02" d="M151.43,958.96l3.35-37.19c.06-.69-.69-1.16-1.28-.79l-32.87,20.17c-.48.29-.48.99,0,1.29l28.56,17.64c.93.57,2.14-.03,2.23-1.12Z"/>' +
- '<text transform="translate(104.5 896.58)" fill="#fff" font-size="16.51" font-family="IBM Plex Sans, IBMPlexSans-Bold, sans-serif" font-weight="700">REVERSE</text>' +
+ '<path fill="none" stroke="#fff" d="M425.02 926.78L433.22 984.16C432.95 986.48 434.76 988.52 437.09 988.52H488.51C492.34 988.52 495.54 985.59 495.86 981.77L505.72 924.9C505.9 922.83 504.27 921.06 502.19 921.06H431.45C428.16 921.06 425.39 923.52 425.02 926.78Z"/>' +
+ '<path id="reverse-arrow" fill="#080808" stroke="#fd6a02" d="M475.56 973.17L478.91 935.98C478.97 935.29 478.22 934.82 477.63 935.19L444.76 955.36C444.28 955.65 444.28 956.35 444.76 956.65L473.32 974.29C474.25 974.86 475.46 974.26 475.55 973.17Z"/>' +
+ '<text x="429.9" y="911.28" font-size="16.51" ' + TXT + '>REVERSE</text>' +
 '</g>' +
 '<g id="power-switch" stroke-miterlimit="10">' +
- '<text transform="translate(245.6 792.34)" fill="#fff" font-size="16.51" font-family="IBM Plex Sans, IBMPlexSans-Bold, sans-serif" font-weight="700">POWER</text>' +
+ '<text x="571" y="807.04" font-size="16.51" ' + TXT + '>POWER</text>' +
  '<g id="switch-thumb" fill="#080808" stroke="#fff">' +
-  '<rect x="220.03" y="805.42" width="46.76" height="48.9" rx="8.51" ry="8.51"/>' +
-  '<polygon points="242.69 854.46 242.69 802.95 248.51 805.36 248.18 854.46 242.69 854.46"/>' +
-  '<rect x="236.61" y="802.7" width="5.08" height="51.76"/>' +
+  '<rect x="544.16" y="819.63" width="46.76" height="48.9" rx="8.51" ry="8.51"/>' +
+  '<polygon points="566.82 868.67 566.82 817.16 572.64 819.57 572.31 868.67 566.82 868.67"/>' +
+  '<rect x="560.74" y="816.91" width="5.08" height="51.76"/>' +
  '</g>' +
- '<g fill="#fff" font-size="14.15" font-family="IBM Plex Sans, IBMPlexSans-Bold, sans-serif" font-weight="700">' +
-  '<text transform="translate(212 875.98)">OFF</text>' +
-  '<text transform="translate(249.01 875.98)">FAN</text>' +
-  '<text transform="translate(288.26 875.98)">LAMP</text>' +
+ '<g font-size="14.15" ' + TXT + '>' +
+  '<text x="536.84" y="890.04">OFF</text>' +
+  '<text x="574.23" y="890.04">FAN</text>' +
+  '<text x="613.48" y="890.04">LAMP</text>' +
  '</g>' +
- '<rect id="switch-track" x="215.71" y="800.66" width="115.21" height="57.78" rx="7.4" ry="7.4" fill="none" stroke="#fff"/>' +
+ '<rect id="switch-track" x="539.84" y="814.87" width="115.21" height="57.78" rx="7.4" ry="7.4" fill="none" stroke="#fff"/>' +
 '</g>' +
 '</svg>';
 
   /* Where the HTML-only parts sit on desktop, in frame units, if the art
    * doesn't include `tabs`, `caption` or `mute` layers. */
   var DEFAULT_BOXES = {
-    tabs: { x: 60, y: 646, w: 225, h: 120 },
-    caption: { x: 1110, y: 690, w: 300, h: 70 },
-    mute: { x: 1366, y: 20, w: 56, h: 56 }
+    tabs: { x: 1531, y: 808, w: 196, h: 134 },
+    caption: { x: 1584, y: 696, w: 420, h: 70 },
+    mute: { x: 1968, y: 20, w: 56, h: 56 }
   };
 
   var ALIAS = {
@@ -85,6 +102,7 @@
     thumb: ['switchthumb', 'switchslider', 'thumb'],
     knob: ['focusknob', 'knob'],
     face: ['knobface', 'face'],
+    dial: ['knobdial', 'dial'],
     tabs: ['tabs', 'traytabs'],
     caption: ['caption'],
     mute: ['mute', 'sound']
@@ -184,8 +202,20 @@
       }
       fan.gain.setTargetAtTime(on ? 0.16 : 0, ctx.currentTime, on ? 0.35 : 0.2);
     }
+    // Leaving the page: fade quickly, then release the audio device entirely.
+    // wantFan is kept, so the fan comes back on the next interaction if the page is restored.
+    function close() {
+      if (!ctx) return;
+      var c = ctx; ctx = null; fan = null; master = null;
+      try { c.close(); } catch (e) {}
+    }
+    function pause() { if (ctx && ctx.state === 'running') try { ctx.suspend(); } catch (e) {} }
+    function resume() { if (ctx && ctx.state === 'suspended') try { ctx.resume(); } catch (e) {} }
     return {
       unlock: ensure,
+      close: close,
+      pause: pause,
+      resume: resume,
       get muted() { return muted; },
       setMuted: function (m) {
         muted = m; store('oc-muted', m ? '1' : '0');
@@ -292,7 +322,7 @@
       'font-family', 'font-size', 'font-weight', 'letter-spacing', 'color', 'class'];
 
     // Mark the parts we need to find again inside the clones.
-    var marks = { ring: L.ring, hub: L.hub, face: L.face, thumb: L.thumb, track: L.track };
+    var marks = { ring: L.ring, hub: L.hub, face: L.face, dial: L.dial, thumb: L.thumb, track: L.track };
     Object.keys(marks).forEach(function (k) { if (marks[k]) marks[k].setAttribute('data-oc-mark', k); });
     [L.fwd, L.rev].forEach(function (b) {
       var a = null;
@@ -378,12 +408,12 @@
 '.oc-root .oc-stage{position:relative;width:100%;container-type:inline-size}',
 '.oc-root.oc-d .oc-stage{aspect-ratio:var(--oc-ar);max-width:calc((100vh - var(--oc-top)) * var(--oc-arn));max-width:calc((100svh - var(--oc-top)) * var(--oc-arn));overflow:hidden}',
 '.oc-root.oc-d .oc-abs{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h)}',
-'.oc-root .oc-beam{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;mix-blend-mode:screen}',
 '.oc-root .oc-scr{z-index:2;touch-action:pan-y;cursor:pointer}',
 '.oc-root .oc-frame{position:absolute;left:50%;bottom:0;transform:translateX(-50%);overflow:hidden;opacity:0;background:var(--oc-lamp);transition:opacity .07s linear}',
-'.oc-root .oc-frame.is-lit{opacity:1;transition:opacity .22s ease-out;box-shadow:0 0 40px 6px rgba(255,214,160,.14),0 0 160px 40px rgba(255,200,140,.07)}',
+'.oc-root .oc-frame.is-lit{opacity:1;transition:opacity .22s ease-out;box-shadow:0 0 50px 8px rgba(255,214,160,.16),0 0 200px 50px rgba(255,200,140,.08)}',
 '.oc-root .oc-frame.is-warm{transition:opacity .45s ease-in}',
 '.oc-root .oc-content{position:absolute;left:0;top:0;width:100%;height:100%}',
+'.oc-root .oc-dust{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}',
 '.oc-root .oc-img{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover;display:block;border:0;margin:0}',
 '.oc-root .oc-content.is-blank .oc-img{visibility:hidden}',
 '.oc-root .oc-note{position:absolute;left:6%;bottom:6%;font-size:clamp(10px,1.1cqw,15px);letter-spacing:.14em;text-transform:uppercase;color:rgba(8,8,8,.5)}',
@@ -411,6 +441,8 @@
 '.oc-root .oc-tab{min-height:44px;display:flex!important;align-items:center;gap:10px;padding:0 14px;border:1px solid rgba(255,255,255,.35);border-radius:8px;font-size:clamp(11px,.95cqw,14px);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;color:rgba(255,255,255,.65);transition:color .15s,border-color .15s}',
 '.oc-root .oc-tab:hover{color:#fff}',
 '.oc-root .oc-tab[aria-selected=true]{border-color:#fff;color:#fff}',
+'.oc-root.oc-d .oc-tabs{justify-content:center;gap:8px}',
+'.oc-root.oc-d .oc-tab{flex:1;min-height:36px;max-height:56px;justify-content:center;padding:0 12px;border-radius:999px;font-size:clamp(10px,.68cqw,13px)}',
 '.oc-root .oc-tab::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;border:1px solid currentColor}',
 '.oc-root .oc-tab[aria-selected=true]::before{background:var(--oc-accent);border-color:var(--oc-accent)}',
 '.oc-root .oc-cap{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;text-align:right;gap:5px;font-size:clamp(11px,.95cqw,14px);letter-spacing:.08em;text-transform:uppercase;pointer-events:none}',
@@ -420,23 +452,15 @@
 '.oc-root .oc-mute svg{width:26px;height:26px}',
 '.oc-root .oc-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}',
 '.oc-measure{position:absolute;left:-20000px;top:0;visibility:hidden;pointer-events:none}',
-/* phone: a separate arrangement */
+/* phone: a separate arrangement, positioned in px by layoutPhone() */
 '.oc-root.oc-m{align-items:flex-start}',
-'.oc-root.oc-m .oc-stage{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);grid-template-areas:"scr scr scr" "tray tray tray" "tabs tabs tabs" "fwd sw knob" "rev sw knob" "cap cap mute";column-gap:14px;row-gap:12px;padding:14px 16px 28px}',
-'.oc-root.oc-m .oc-abs{position:relative}',
-'.oc-root.oc-m .oc-scr{grid-area:scr;height:min(48vh,124vw);height:min(48svh,124vw)}',
+'.oc-root.oc-m .oc-stage{height:var(--oc-sh)}',
+'.oc-root.oc-m .oc-abs{position:absolute;left:var(--mx);top:var(--my);width:var(--mw);height:var(--mh)}',
 '.oc-root.oc-m .oc-body{display:none}',
-'.oc-root.oc-m .oc-trayw{grid-area:tray;margin:-7vw -16px 0;height:34vw;clip-path:inset(-400% 0 0 0)}',
-'.oc-root.oc-m .oc-trayw svg{width:150%;height:auto;margin-left:-25%}',
-'.oc-root.oc-m .oc-tabs{grid-area:tabs;flex-direction:row}',
-'.oc-root.oc-m .oc-tab{flex:1;min-height:48px;justify-content:center}',
-'.oc-root.oc-m .oc-fwd{grid-area:fwd}',
-'.oc-root.oc-m .oc-rev{grid-area:rev}',
-'.oc-root.oc-m .oc-btn{min-height:64px;display:flex!important;align-items:center}',
-'.oc-root.oc-m .oc-sw{grid-area:sw;align-self:center}',
-'.oc-root.oc-m .oc-knob{grid-area:knob;align-self:center}',
-'.oc-root.oc-m .oc-cap{grid-area:cap;align-items:flex-start;text-align:left}',
-'.oc-root.oc-m .oc-mute{grid-area:mute;justify-self:end;align-self:end}'
+'.oc-root.oc-m .oc-tabs{flex-direction:row;gap:12px}',
+'.oc-root.oc-m .oc-tab{flex:1;min-height:0;justify-content:center;font-size:clamp(10px,3vw,13px)}',
+'.oc-root.oc-m .oc-cap{flex-direction:row;justify-content:center;align-items:center;text-align:center;white-space:nowrap;gap:0;font-size:clamp(9px,2.75vw,12px);letter-spacing:.06em}',
+'.oc-root.oc-m .oc-cam::after{content:"\\00a0·\\00a0"}'
   ].join('\n');
 
   function injectStyles(extra) {
@@ -515,8 +539,6 @@
       return e;
     }
 
-    var canvas = h('canvas', 'oc-beam', stage, { 'aria-hidden': 'true' });
-    var cx2 = canvas.getContext('2d');
 
     // Screen
     var ringB = art.ring;
@@ -525,6 +547,9 @@
     var frameEl = h('div', 'oc-frame', scr);
     var content = h('div', 'oc-content', frameEl);
     var img = h('img', 'oc-img', content, { alt: '', draggable: 'false' });
+    // Dust sits on the slide itself, so it moves and blurs with the photo.
+    var canvas = h('canvas', 'oc-dust', content, { 'aria-hidden': 'true' });
+    var cx2 = canvas.getContext('2d');
     var note = h('div', 'oc-note', frameEl); note.textContent = 'End of tray'; note.hidden = true;
     var grain = h('div', 'oc-grain', frameEl, { 'aria-hidden': 'true' }); grain.style.backgroundImage = noiseTile();
     h('div', 'oc-vig', frameEl, { 'aria-hidden': 'true' });
@@ -572,17 +597,19 @@
     function drawMounts() {
       while (mountsG.firstChild) mountsG.removeChild(mountsG.firstChild);
       if (!S.trayOn && !S.swapping) return;
-      var sl = loc().slots, d = '';
+      var sl = loc().slots, d = '', cur = '';
       var r0 = rIn * 1.04, r1 = rOut * 0.965;
       for (var i = 0; i < sl.length; i++) {
-        if (!sl[i].photo || i === S.pos) continue;
+        if (!sl[i].photo) continue;
         var a0 = (i * STEP - STEP * 0.36) * Math.PI / 180, a1 = (i * STEP + STEP * 0.36) * Math.PI / 180;
-        d += 'M' + (Math.cos(a0) * r0).toFixed(2) + ' ' + (Math.sin(a0) * r0).toFixed(2) +
+        var q = 'M' + (Math.cos(a0) * r0).toFixed(2) + ' ' + (Math.sin(a0) * r0).toFixed(2) +
              'L' + (Math.cos(a0) * r1).toFixed(2) + ' ' + (Math.sin(a0) * r1).toFixed(2) +
              'L' + (Math.cos(a1) * r1).toFixed(2) + ' ' + (Math.sin(a1) * r1).toFixed(2) +
              'L' + (Math.cos(a1) * r0).toFixed(2) + ' ' + (Math.sin(a1) * r0).toFixed(2) + 'Z';
+        if (i === S.pos && S.trayOn) cur += q; else d += q;
       }
       if (d) svgEl('path', { d: d, 'fill-opacity': '.92' }, mountsG);
+      if (cur) svgEl('path', { d: cur, fill: ORANGE }, mountsG);
     }
 
     /* tray rotation: always derived from S.pos, so it can't drift */
@@ -591,7 +618,7 @@
     function rotTo(instant) {
       var target = -90 - S.pos * STEP;
       if (instant) { rot.from = rot.to = rot.cur = target; setRot(); return; }
-      rot.from = rot.cur; rot.to = target; rot.t0 = performance.now(); rot.dur = RM ? 160 : 430;
+      rot.from = rot.cur; rot.to = target; rot.t0 = performance.now(); rot.dur = RM ? 160 : 600;
       kick();
     }
     function easeOutBack(t) { var c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
@@ -630,19 +657,30 @@
     var kdefs = svgEl('defs', {}, art.knob.svg);
     var kclip = svgEl('clipPath', { id: uid + '-face' }, kdefs);
     svgEl('ellipse', { cx: FC.cx, cy: FC.cy, rx: FC.r - 1.5, ry: FC.ry - 1.5 }, kclip);
-    var grips = svgEl('g', { 'clip-path': 'url(#' + uid + '-face)', stroke: '#fff', fill: 'none' });
+    // The face and bar turn together like a real dial; the outer ring and hashes stay put.
+    var dial = art.knob.mark('dial');
     var faceEl = art.knob.mark('face');
-    if (faceEl && faceEl.parentNode) faceEl.parentNode.insertBefore(grips, faceEl.nextSibling);
-    else art.knob.svg.appendChild(grips);
+    if (!dial) { dial = svgEl('g', {}); if (faceEl && faceEl.parentNode) faceEl.parentNode.insertBefore(dial, faceEl.nextSibling); else art.knob.svg.appendChild(dial); }
+    var grips = svgEl('g', { 'clip-path': 'url(#' + uid + '-face)', stroke: '#fff', fill: 'none' });
+    dial.insertBefore(grips, dial.firstChild);
     function drawGrips() {
       while (grips.firstChild) grips.removeChild(grips.firstChild);
-      var N = 18, phase = S.focus * (Math.PI / 24);
+      var N = 18;
       for (var j = 0; j < N; j++) {
-        var ph = j * 2 * Math.PI / N + phase;
+        var ph = (j + 0.5) * 2 * Math.PI / N;
         var c = Math.cos(ph); if (c <= 0.05) continue;
         var x = FC.cx + Math.sin(ph) * FC.r * 0.96;
-        svgEl('line', { x1: x, y1: FC.cy - FC.ry, x2: x, y2: FC.cy + FC.ry, 'stroke-opacity': (0.12 + 0.5 * c).toFixed(2) }, grips);
+        svgEl('line', { x1: x, y1: FC.cy - FC.ry, x2: x, y2: FC.cy + FC.ry, 'stroke-opacity': (0.12 + 0.4 * c).toFixed(2) }, grips);
       }
+    }
+    // Bar is horizontal in the art; 12 o'clock (sharp) is -90deg, each step is one hour (30deg).
+    var dialRot = { from: -90, to: -90, cur: -90, t0: 0, dur: 1 };
+    function setDial() { dial.setAttribute('transform', 'rotate(' + dialRot.cur.toFixed(2) + ' ' + FC.cx + ' ' + FC.cy + ')'); }
+    function turnDial(instant) {
+      var target = S.focus * 30 - 90;
+      if (instant || RM) { dialRot.from = dialRot.to = dialRot.cur = target; setDial(); return; }
+      dialRot.from = dialRot.cur; dialRot.to = target; dialRot.t0 = performance.now(); dialRot.dur = 180;
+      kick();
     }
 
     // Tabs
@@ -694,7 +732,7 @@
     }
     function apply(v) {
       if (v.photo) {
-        if (img.getAttribute('src') !== v.photo.src) img.src = v.photo.src;
+        if (img.getAttribute('src') !== v.photo.src) { img.src = v.photo.src; newSpecks(); }
         img.alt = v.photo.alt;
         content.classList.remove('is-blank');
         curRatio = v.photo.ratio || 1.5;
@@ -708,36 +746,59 @@
       applyFocus();
       sizeFrame();
     }
+    // Blur per dial step away from 12: 11/1 slight, 10/2 more, 9/3 most.
+    var FOCUS_BLUR = [0, 1.6, 4.5, 9];
+    function focusPx(f) { return FOCUS_BLUR[Math.min(FMAX, Math.abs(f == null ? S.focus : f))] * (frameEl.clientWidth || 700) / 700; }
     function applyFocus() {
-      var px = Math.abs(S.focus) * (frameEl.clientWidth || 600) / 900;
+      var px = focusPx();
       content.style.filter = px ? 'blur(' + px.toFixed(2) + 'px)' : '';
       note.style.filter = content.style.filter;
     }
 
-    var tok = 0;
-    // mode: 'drop' (shutter dark → slide drops in), 'warm' (lamp comes up), undefined (immediate)
+    var tok = 0, fx = [];
+    function stopFx(list) { (list || fx).forEach(function (a) { try { a.cancel(); } catch (e) {} }); if (!list) fx = []; }
+    function blurS(px) { return 'blur(' + Math.max(0, px).toFixed(2) + 'px)'; }
+    function shutBlur() { return (frameEl.clientWidth || 700) / 45; }
+    // mode: 'drop' (slide blurs and goes dark, next slide drops in and sharpens),
+    //       'warm' (lamp comes up), undefined (immediate)
     function present(mode) {
       var t = ++tok;
       updateCaption();
       var lit = S.power === 2;
-      if (!lit) { frameEl.classList.remove('is-lit', 'is-warm'); kick(); return Promise.resolve(); }
+      if (!lit) { stopFx(); frameEl.classList.remove('is-lit', 'is-warm'); kick(); return Promise.resolve(); }
       var v = view();
       var wasLit = frameEl.classList.contains('is-lit');
       var ready = v.photo ? getImg(v.photo) : Promise.resolve();
       var gate = Promise.resolve();
-      if (mode === 'drop' && wasLit) { frameEl.classList.remove('is-lit'); gate = wait(RM ? 120 : 110); }
+      if (mode === 'drop' && wasLit) {
+        var op = parseFloat(getComputedStyle(frameEl).opacity), fNow = getComputedStyle(content).filter;
+        var dur = RM ? 120 : 300;
+        stopFx();
+        fx.push(frameEl.animate([{ opacity: isNaN(op) ? 1 : op }, { opacity: 0 }], { duration: dur, easing: 'ease-in', fill: 'forwards' }));
+        if (!RM) fx.push(content.animate([{ filter: fNow && fNow !== 'none' ? fNow : 'blur(0px)' }, { filter: blurS(focusPx() + shutBlur()) }],
+          { duration: dur, easing: 'ease-in', fill: 'forwards' }));
+        gate = wait(dur + (RM ? 0 : 60));
+      }
       return Promise.all([ready, gate]).then(function () {
         if (t !== tok) return;
         apply(view());
         frameEl.classList.toggle('is-warm', mode === 'warm');
         frameEl.classList.add('is-lit');
+        var old = fx; fx = [];
         if (mode === 'drop' || mode === 'warm') {
-          if (RM) content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-          else content.animate([
-            { transform: 'translateY(-6%)' }, { transform: 'translateY(1.4%)', offset: 0.55 },
-            { transform: 'translateY(-0.5%)', offset: 0.8 }, { transform: 'none' }
-          ], { duration: 320, easing: 'cubic-bezier(.3,.6,.4,1)' });
+          if (RM) fx.push(content.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' }));
+          else {
+            var b = focusPx(), sb = shutBlur();
+            if (old.length) fx.push(frameEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' }));
+            fx.push(content.animate([
+              { transform: 'translateY(-6%)', filter: blurS(b + sb) },
+              { transform: 'translateY(1.4%)', filter: blurS(b + sb * 0.35), offset: 0.5 },
+              { transform: 'translateY(-0.5%)', filter: blurS(b + sb * 0.1), offset: 0.78 },
+              { transform: 'none', filter: blurS(b) }
+            ], { duration: 580, easing: 'cubic-bezier(.3,.6,.4,1)' }));
+          }
         }
+        stopFx(old);
         kick();
       });
     }
@@ -870,24 +931,43 @@
       if (v === S.focus) return;
       S.focus = v;
       snd.tick();
-      drawGrips(); applyFocus(); updateKnobAria();
+      turnDial(); applyFocus(); updateKnobAria();
     }
     function updateKnobAria() {
       var a = Math.abs(S.focus);
       knob.setAttribute('aria-valuenow', String(S.focus));
-      knob.setAttribute('aria-valuetext', a === 0 ? 'Sharp' : (a <= 3 ? 'Slightly soft' : a <= 7 ? 'Soft' : 'Very soft') + (S.focus < 0 ? ', focused near' : ', focused far'));
+      knob.setAttribute('aria-valuetext', a === 0 ? 'Sharp' : (a === 1 ? 'Slightly soft' : a === 2 ? 'Soft' : 'Very soft') + (S.focus < 0 ? ', focused near' : ', focused far'));
     }
     (function () {
-      var drag = null, wheelAcc = 0;
+      var drag = null, wheelAcc = 0, STEP_DEG = 24;
+      // Angle of the pointer around the dial's centre, in degrees (0 = 3 o'clock, -90 = 12).
+      function angleAt(e) {
+        var m = art.knob.svg.getScreenCTM(); if (!m) return null;
+        var c = new DOMPoint(FC.cx, FC.cy).matrixTransform(m);
+        return Math.atan2(e.clientY - c.y, e.clientX - c.x) * 180 / Math.PI;
+      }
       knob.addEventListener('pointerdown', function (e) {
         if (e.button > 0) return;
-        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, base: S.focus };
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, a: angleAt(e), acc: 0, moved: false };
         knob.setPointerCapture(e.pointerId); knob.classList.add('is-drag');
       });
       knob.addEventListener('pointermove', function (e) {
         if (!drag || e.pointerId !== drag.id) return;
-        var d = (e.clientX - drag.x) - (e.clientY - drag.y);
-        setFocus(drag.base + d / 14);
+        if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+        var a = angleAt(e); if (a == null || drag.a == null) { drag.a = a; return; }
+        var d = a - drag.a; if (d > 180) d -= 360; if (d < -180) d += 360;
+        drag.a = a; drag.acc += d;
+        while (Math.abs(drag.acc) >= STEP_DEG) {
+          var dir = drag.acc > 0 ? 1 : -1;
+          setFocus(S.focus + dir); drag.acc -= dir * STEP_DEG;
+          if (Math.abs(S.focus) === FMAX && Math.sign(S.focus) === dir) drag.acc = 0; // at a stop
+        }
+      });
+      knob.addEventListener('pointerup', function (e) {
+        if (!drag || e.pointerId !== drag.id || drag.moved) return;
+        // Tap on the upper half: turn straight to the nearest hour.
+        var a = angleAt(e); if (a == null || a > 0) return;
+        setFocus(clamp(Math.round((a + 90) / 30), -FMAX, FMAX));
       });
       function end(e) { if (drag && e.pointerId === drag.id) { drag = null; knob.classList.remove('is-drag'); } }
       knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
@@ -900,8 +980,7 @@
         var v = null;
         if (e.key === 'ArrowRight' || e.key === 'ArrowUp') v = S.focus + 1;
         else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') v = S.focus - 1;
-        else if (e.key === 'PageUp') v = S.focus + 3; else if (e.key === 'PageDown') v = S.focus - 3;
-        else if (e.key === 'Home') v = -FMAX; else if (e.key === 'End') v = FMAX;
+                else if (e.key === 'Home') v = -FMAX; else if (e.key === 'End') v = FMAX;
         if (v == null) return;
         e.preventDefault(); setFocus(v);
       });
@@ -1001,98 +1080,173 @@
       loop().then(function () { S.swapping = false; updateCaption(); });
     }
 
-    /* ---------------------- beam, dust, animation -------------------- */
-    var dpr = 1, raf = 0, beamA = 0, lastT = 0;
-    var dust = [];
-    for (var di = 0; di < 70; di++) dust.push({ u: Math.random(), v: Math.random() * 2 - 1, du: (Math.random() - 0.5) * 0.02, dv: (Math.random() - 0.5) * 0.05, r: 0.5 + Math.random() * 1.3, tw: Math.random() * 6.28 });
-    function resizeCanvas() {
+    /* ------------------- dust on the slide, animation ----------------- */
+    // No beam: the lamp glows around the screen, and dust lives on the slide itself.
+    // Bright motes drift slowly; a few dark specks (and sometimes a hair) are stuck to each slide.
+    var dpr = 1, raf = 0, lampA = 0, lastT = 0, dead = false;
+    var motes = [];
+    for (var di = 0; di < 26; di++) motes.push({ x: Math.random(), y: Math.random(), dx: (Math.random() - 0.5) * 0.012, dy: (Math.random() - 0.5) * 0.008, r: 0.4 + Math.random() * 0.9, tw: Math.random() * 6.28 });
+    var specks = [];
+    function newSpecks() {
+      specks = [];
+      var n = 3 + Math.floor(Math.random() * 5);
+      for (var i = 0; i < n; i++) specks.push({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.3, a: 0.3 + Math.random() * 0.3 });
+      if (Math.random() < 0.55) {
+        var x = 0.1 + Math.random() * 0.8, y = 0.1 + Math.random() * 0.8, L = 0.04 + Math.random() * 0.05, an = Math.random() * 6.28;
+        specks.push({ hair: true, x: x, y: y, x2: x + Math.cos(an) * L, y2: y + Math.sin(an) * L * 1.5,
+          qx: x + Math.cos(an + 0.9) * L * 0.6, qy: y + Math.sin(an + 0.9) * L * 0.9 });
+      }
+    }
+    function drawDust(dt) {
+      var w = content.clientWidth, hh = content.clientHeight, c = cx2;
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      var r = stage.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
-      canvas.style.width = r.width + 'px'; canvas.style.height = r.height + 'px';
-    }
-    function beamOrigin(sr) {
-      var r = T.svg.getBoundingClientRect(), v = T.vb;
-      var sx = r.width / v.w;
-      return { x: r.left - sr.left + (R.cx - v.x) * sx, y: r.top - sr.top + (R.cy - R.ry * 0.55 - v.y) * (r.height / v.h), s: sx };
-    }
-    function drawBeam(t, dt) {
-      var c = cx2, W = canvas.width, H = canvas.height;
-      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H);
-      if (beamA < 0.005) return;
+      var cw = Math.max(1, Math.round(w * dpr)), ch = Math.max(1, Math.round(hh * dpr));
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch);
+      if (lampA < 0.005 || !w || content.classList.contains('is-blank')) return;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var sr = stage.getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
-      if (!fr.width) return;
-      var o = beamOrigin(sr);
-      var L = fr.left - sr.left, Rr = fr.right - sr.left, Tp = fr.top - sr.top, B = fr.bottom - sr.top;
-      var ow = Math.max(5, (Rr - L) * 0.03);
-      var fl = RM ? 1 : 0.94 + 0.06 * Math.sin(t / 97) * Math.sin(t / 41 + 1.3);
-      var a = beamA * fl;
-      // Cone: from the lens behind the tray to the whole screen (haze reads faintly over the image).
-      var g = c.createLinearGradient(0, o.y, 0, Tp);
-      g.addColorStop(0, 'rgba(255,232,196,' + (0.22 * a) + ')');
-      g.addColorStop(0.35, 'rgba(255,232,196,' + (0.09 * a) + ')');
-      g.addColorStop(1, 'rgba(255,232,196,' + (0.03 * a) + ')');
-      c.fillStyle = g;
-      c.beginPath(); c.moveTo(o.x - ow, o.y); c.lineTo(L, B); c.lineTo(L, Tp); c.lineTo(Rr, Tp); c.lineTo(Rr, B); c.lineTo(o.x + ow, o.y); c.closePath(); c.fill();
-      if (RM) return;
-      // Dust drifting through the beam.
+      var k = w / 700;
+      c.globalAlpha = lampA;
+      c.fillStyle = '#000'; c.strokeStyle = '#000'; c.lineWidth = 0.8 * k;
+      for (var i = 0; i < specks.length; i++) {
+        var p = specks[i];
+        if (p.hair) { c.globalAlpha = lampA * 0.45; c.beginPath(); c.moveTo(p.x * w, p.y * hh); c.quadraticCurveTo(p.qx * w, p.qy * hh, p.x2 * w, p.y2 * hh); c.stroke(); }
+        else { c.globalAlpha = lampA * p.a; c.beginPath(); c.arc(p.x * w, p.y * hh, p.r * k, 0, 6.283); c.fill(); }
+      }
+      if (RM) { c.globalAlpha = 1; return; }
       c.fillStyle = '#fff';
-      for (var i = 0; i < dust.length; i++) {
-        var p = dust[i];
-        p.u += p.du * dt; p.v += p.dv * dt; p.tw += dt * 1.7;
-        if (p.u < 0) p.u += 1; if (p.u > 1) p.u -= 1;
-        if (p.v < -1 || p.v > 1) { p.dv = -p.dv; p.v = clamp(p.v, -1, 1); }
-        var ty = o.y + (Tp - o.y) * p.u;
-        var k = (ty - o.y) / (B - o.y || 1); k = clamp(k, 0, 1);
-        var half = ow + ((Rr - L) / 2 - ow) * k;
-        var mid = o.x + ((L + Rr) / 2 - o.x) * k;
-        var x = mid + p.v * half;
-        var al = a * (0.25 + 0.35 * (0.5 + 0.5 * Math.sin(p.tw)));
-        c.globalAlpha = al;
-        c.beginPath(); c.arc(x, ty, p.r, 0, 6.283); c.fill();
+      for (var m = 0; m < motes.length; m++) {
+        var q = motes[m];
+        q.x += q.dx * dt; q.y += q.dy * dt; q.tw += dt * 1.3;
+        if (q.x < 0) q.x += 1; if (q.x > 1) q.x -= 1; if (q.y < 0) q.y += 1; if (q.y > 1) q.y -= 1;
+        c.globalAlpha = lampA * (0.08 + 0.22 * (0.5 + 0.5 * Math.sin(q.tw)));
+        c.beginPath(); c.arc(q.x * w, q.y * hh, q.r * k, 0, 6.283); c.fill();
       }
       c.globalAlpha = 1;
     }
+    function tween(o, t, ease) {
+      if (o.cur === o.to) return false;
+      var k = Math.min(1, (t - o.t0) / o.dur);
+      o.cur = k >= 1 ? o.to : o.from + (o.to - o.from) * ease(k);
+      return true;
+    }
     function frame(t) {
       raf = 0;
+      if (dead) return;
       var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
       var busy = false;
-      if (rot.cur !== rot.to) {
-        var k = Math.min(1, (t - rot.t0) / rot.dur);
-        rot.cur = k >= 1 ? rot.to : rot.from + (rot.to - rot.from) * (RM ? easeOut(k) : easeOutBack(k));
-        setRot(); busy = true;
-      }
+      if (tween(rot, t, RM ? easeOut : easeOutBack)) { setRot(); busy = true; }
+      if (tween(dialRot, t, easeOut)) { setDial(); busy = true; }
       var target = frameEl.classList.contains('is-lit') ? 1 : 0;
-      var rate = target ? 3 : 10;
-      beamA += (target - beamA) * Math.min(1, dt * rate);
-      if (Math.abs(target - beamA) < 0.003) beamA = target; else busy = true;
-      drawBeam(t, dt);
-      if (busy || beamA > 0 || S.swapping) raf = requestAnimationFrame(frame);
+      lampA += (target - lampA) * Math.min(1, dt * (target ? 3 : 10));
+      if (Math.abs(target - lampA) < 0.003) lampA = target; else busy = true;
+      drawDust(dt);
+      if (busy || lampA > 0 || S.swapping) raf = requestAnimationFrame(frame);
       else lastT = 0;
     }
-    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+    function kick() { if (!raf && !dead) raf = requestAnimationFrame(frame); }
 
     /* ----------------------------- layout --------------------------- */
+    // Phone: a one-screen stack laid out in px. Graphic parts are positioned in a
+    // 603-unit-wide mock frame (John's mobile comp), scaled to fit the screen height.
+    var MOCK_W = 603, TRAY_S = 1.47;
+    function phoneBoxes() {
+      var top = R.cy - R.ry;
+      function fromTray(x, y) { return { x: MOCK_W / 2 + (x - R.cx) * TRAY_S, y: (y - top) * TRAY_S }; }
+      function centered(vb, sc, cx, cy) { return { x: cx - vb.w * sc / 2, y: cy - vb.h * sc / 2, w: vb.w * sc, h: vb.h * sc }; }
+      var tb = fromTray(T.vb.x, T.vb.y);
+      var hubB = art.hub || { x: R.cx - R.rx * 0.5, y: R.cy - R.ry * 0.6, w: R.rx, h: R.ry * 0.9 };
+      var hc = fromTray(hubB.x + hubB.w / 2, hubB.y + hubB.h / 2);
+      var clipY = (hubB.y + hubB.h + 3 - top) * TRAY_S;
+      var row = clipY + 12, kv = art.knob.vb, ks = 0.9;
+      var knobB = { x: 486 - kv.w * ks / 2, y: row, w: kv.w * ks, h: kv.h * ks };
+      var by = row + (FC.cy - kv.y) * ks + 14;
+      var rv = centered(art.rev.vb, 1.3, 109, by), fw = centered(art.fwd.vb, 1.3, 252, by);
+      return { tray: { x: tb.x, y: tb.y, w: T.vb.w * TRAY_S, h: T.vb.h * TRAY_S }, clipY: clipY,
+        sw: centered(art.sw.vb, 1, hc.x, hc.y), knob: knobB, rev: rv, fwd: fw,
+        h: Math.max(knobB.y + knobB.h, rv.y + rv.h, fw.y + fw.h) };
+    }
+    var PB = null;
+    function setM(e, b) {
+      e.style.setProperty('--mx', b.x.toFixed(1) + 'px'); e.style.setProperty('--my', b.y.toFixed(1) + 'px');
+      e.style.setProperty('--mw', b.w.toFixed(1) + 'px'); e.style.setProperty('--mh', b.h.toFixed(1) + 'px');
+    }
+    function layoutPhone() {
+      var W = root.clientWidth; if (!W) return;
+      if (!PB) PB = phoneBoxes();
+      var topPx = parseFloat(getComputedStyle(root).getPropertyValue('--oc-top')) || 0;
+      var avail = Math.max(440, (window.innerHeight || 700) - topPx);
+      var pad = 16, muteH = 44, g1 = 6, g2 = 14, g3 = 16, tabsH = 46, g4 = 12, capH = 18, padB = 14;
+      var fixed = muteH + g1 + g2 + g3 + tabsH + g4 + capH + padB;
+      var s0 = W / MOCK_W;
+      // The tray always runs off both screen edges, as in the comp; the rest scales to fit.
+      var ringW = 2 * R.rx * TRAY_S;
+      function ctrlH(sc) { var t = Math.max(sc, 1.06 * W / ringW); return PB.clipY * t + (PB.h - PB.clipY) * sc; }
+      var s = s0;
+      while (s > s0 * 0.68 && avail - fixed - ctrlH(s) < W * 0.6) s -= s0 * 0.01;
+      var ts = Math.max(s, 1.06 * W / ringW);
+      var hs = Math.min(Math.max(W * 0.45, avail - fixed - ctrlH(s)), (W - 2 * pad) * 1.3);
+      var y = muteH + g1;
+      setM(mute, { x: W - 44 - 6, y: 0, w: 44, h: 44 });
+      setM(scr, { x: pad, y: y, w: W - 2 * pad, h: hs });
+      var cy0 = y + hs + g2, dy = PB.clipY * (ts - s);
+      function at(b, sc, oy) { return { x: W / 2 + (b.x - MOCK_W / 2) * sc, y: cy0 + (oy || 0) + b.y * sc, w: b.w * sc, h: b.h * sc }; }
+      setM(trayW, at(PB.tray, ts));
+      trayW.style.clipPath = 'inset(-300% -300% ' + ((PB.tray.y + PB.tray.h - PB.clipY) * ts).toFixed(1) + 'px -300%)';
+      var swB = at(PB.sw, ts); // centred in the hub at tray scale, sized at control scale
+      setM(sw, { x: swB.x + (swB.w - PB.sw.w * s) / 2, y: swB.y + (swB.h - PB.sw.h * s) / 2, w: PB.sw.w * s, h: PB.sw.h * s });
+      setM(rev, at(PB.rev, s, dy)); setM(fwd, at(PB.fwd, s, dy)); setM(knob, at(PB.knob, s, dy));
+      y = cy0 + ctrlH(s) + g3;
+      setM(tabs, { x: pad, y: y, w: W - 2 * pad, h: tabsH });
+      y += tabsH + g4;
+      setM(cap, { x: pad, y: y, w: W - 2 * pad, h: capH });
+      stage.style.setProperty('--oc-sh', (y + capH + padB).toFixed(0) + 'px');
+    }
     function layout() {
+      if (dead) return;
       var phone = root.clientWidth < (cfg.phoneBreakpoint || 720);
       root.classList.toggle('oc-m', phone);
       root.classList.toggle('oc-d', !phone);
-      resizeCanvas(); sizeFrame(); applyFocus(); kick();
+      if (phone) layoutPhone(); else trayW.style.clipPath = '';
+      sizeFrame(); applyFocus(); kick();
     }
-    if (window.ResizeObserver) new ResizeObserver(layout).observe(root);
+    var ro = window.ResizeObserver ? new ResizeObserver(layout) : null;
+    if (ro) ro.observe(root);
     window.addEventListener('resize', layout);
     function onMotion() { RM = !!mq.matches; root.classList.toggle('oc-rm', RM); }
     if (mq.addEventListener) mq.addEventListener('change', onMotion); else if (mq.addListener) mq.addListener(onMotion);
 
+    /* ------------------- sound stops when you leave ------------------ */
+    // pagehide: navigating away (or into the back/forward cache) releases the audio entirely.
+    // Hidden tab: pause. Projector removed from the page (AJAX/page-transition navigation): tear down.
+    function onHide() { snd.close(); }
+    function onVis() { if (document.hidden) snd.pause(); else if (root.isConnected) snd.resume(); }
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVis);
+    var mo = window.MutationObserver ? new MutationObserver(function () { if (!root.isConnected) teardown(); }) : null;
+    function teardown() {
+      if (dead) return;
+      dead = true;
+      snd.close();
+      if (raf) cancelAnimationFrame(raf); raf = 0;
+      stopFx();
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', layout);
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVis);
+      if (ro) ro.disconnect();
+      if (mo) mo.disconnect();
+    }
+
     /* ------------------------------ init ---------------------------- */
-    rotTo(true); drawMounts(); drawGrips(); updateKnobAria(); renderMute();
+    rotTo(true); drawMounts(); drawGrips(); turnDial(true); updateKnobAria(); renderMute();
     sw.setAttribute('aria-valuenow', '0'); sw.setAttribute('aria-valuetext', POWER_TXT[0]);
     positionThumb(); updateCaption(); apply(view()); preload(); layout();
+    if (mo) mo.observe(document.documentElement, { childList: true, subtree: true });
 
     return {
       state: S, step: step, setPower: setPower, setFocus: setFocus, requestTray: requestTray,
-      destroy: function () { document.removeEventListener('keydown', onKey); root.remove(); }
+      destroy: function () { teardown(); root.remove(); }
     };
   }
 
