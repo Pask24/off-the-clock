@@ -1,4 +1,4 @@
-/*! Off the clock v1.1.1 — carousel slide projector for pask-design.com
+/*! Off the clock v1.2.0 — carousel slide projector for pask-design.com
  *  Self-contained: injects its own scoped styles, draws from the line-art frame,
  *  generates its own sound. Reads window.OffTheClockConfig (see webflow-embed.html).
  */
@@ -22,7 +22,7 @@
     for (var p = -FMAX; p <= FMAX; p++) {
       var a = (p * 30 - 90) * Math.PI / 180;
       out += '<circle cx="' + (KNOB_C.x + Math.cos(a) * 88).toFixed(2) + '" cy="' + (KNOB_C.y + Math.sin(a) * 88).toFixed(2) +
-        '" r="2.6" fill="' + (p === 0 ? '#fd6a02' : '#fff') + '"/>';
+        '" r="2.6" fill="' + (p === 0 ? '#fd6a02" data-oc-mark="stop12' : '#fff') + '"/>';
     }
     return out;
   }
@@ -66,6 +66,7 @@
 '</g>' +
 '<g id="power-switch" stroke-miterlimit="10">' +
  '<text x="571" y="807.04" font-size="16.51" ' + TXT + '>POWER</text>' +
+ '<rect data-oc-mark="lampcue" x="610" y="819.63" width="40.5" height="48.9" rx="6" ry="6" fill="#fd6a02" stroke="none"/>' +
  '<g id="switch-thumb" fill="#080808" stroke="#fff">' +
   '<rect x="544.16" y="819.63" width="46.76" height="48.9" rx="8.51" ry="8.51"/>' +
   '<polygon points="566.82 868.67 566.82 817.16 572.64 819.57 572.31 868.67 566.82 868.67"/>' +
@@ -422,6 +423,14 @@
 '.oc-root .oc-flick{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;background:#000;opacity:0;animation:oc-flick 4.3s infinite}',
 '@keyframes oc-flick{0%,100%{opacity:0}7%{opacity:.045}9%{opacity:0}31%{opacity:.025}33%{opacity:0}57%{opacity:.055}58%{opacity:.01}61%{opacity:.035}63%{opacity:0}84%{opacity:.02}86%{opacity:0}}',
 '.oc-root.oc-rm .oc-grain,.oc-root.oc-rm .oc-flick{animation:none}',
+/* first-visit cues: orange band toward LAMP until the lamp is on; 12 o'clock dot pulses while the image is out of focus */
+'@keyframes oc-cue{0%,100%{opacity:.22}50%{opacity:.7}}',
+'@keyframes oc-dot{0%,100%{opacity:1}50%{opacity:.25}}',
+'.oc-root [data-oc-mark=lampcue]{animation:oc-cue 2.6s ease-in-out infinite}',
+'.oc-root.oc-lampon [data-oc-mark=lampcue]{display:none}',
+'.oc-root.oc-needfocus [data-oc-mark=stop12]{animation:oc-dot 1.4s ease-in-out infinite}',
+'.oc-root.oc-rm [data-oc-mark=lampcue]{animation:none;opacity:.45}',
+'.oc-root.oc-rm.oc-needfocus [data-oc-mark=stop12]{animation:none}',
 '.oc-root .oc-body{z-index:4;pointer-events:none}',
 '.oc-root .oc-trayw{z-index:5;pointer-events:none}',
 '.oc-root .oc-ctl{z-index:6}',
@@ -861,6 +870,7 @@
       if (p === S.power) return;
       var was = S.power;
       S.power = p;
+      syncCues();
       positionThumb();
       snd.click();
       snd.fan(p >= 1);
@@ -929,6 +939,7 @@
       v = clamp(Math.round(v), -FMAX, FMAX);
       if (v === S.focus) return;
       S.focus = v;
+      syncCues();
       snd.tick();
       turnDial(); applyFocus(); updateKnobAria();
     }
@@ -1238,6 +1249,14 @@
     }
 
     /* ------------------------------ init ---------------------------- */
+    // Every visit starts out of focus at a random stop (never 12), so the first thing to do is focus.
+    var BLURRY = [-3, -2, -1, 1, 2, 3];
+    S.focus = BLURRY[Math.floor(Math.random() * BLURRY.length)];
+    function syncCues() {
+      root.classList.toggle('oc-lampon', S.power === 2);
+      root.classList.toggle('oc-needfocus', S.power === 2 && S.focus !== 0);
+    }
+    syncCues();
     rotTo(true); drawMounts(); drawGrips(); turnDial(true); updateKnobAria(); renderMute();
     sw.setAttribute('aria-valuenow', '0'); sw.setAttribute('aria-valuetext', POWER_TXT[0]);
     positionThumb(); updateCaption(); apply(view()); preload(); layout();
